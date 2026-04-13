@@ -1,0 +1,5 @@
+outs:
+- md5: fab09f604117c9000ec04c9de5b098b9
+  size: 161458
+  hash: md5
+  path: telecom_churn.csv

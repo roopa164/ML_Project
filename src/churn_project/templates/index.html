@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telecom Churn Predictor</title>
+  <style>
+    :root {
+      --bg: #f6efe5;
+      --panel: #fffaf3;
+      --panel-strong: #fff;
+      --ink: #1f2933;
+      --muted: #52606d;
+      --line: #d9c8ad;
+      --accent: #b45309;
+      --accent-deep: #7c2d12;
+      --good: #166534;
+      --warn: #b91c1c;
+      --shadow: 0 18px 48px rgba(124, 45, 18, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(180, 83, 9, 0.18), transparent 30%),
+        linear-gradient(135deg, #f8f0e3 0%, #f2e6d6 45%, #efe3d0 100%);
+      min-height: 100vh;
+    }
+
+    .shell {
+      width: min(1100px, calc(100% - 32px));
+      margin: 32px auto;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+    }
+
+    .hero,
+    .panel {
+      border: 1px solid rgba(124, 45, 18, 0.12);
+      border-radius: 24px;
+      background: rgba(255, 250, 243, 0.88);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .hero {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 620px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      margin-bottom: 14px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(180, 83, 9, 0.1);
+      color: var(--accent-deep);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      line-height: 0.95;
+    }
+
+    .hero p,
+    .result-card p,
+    .helper {
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .stats {
+      display: grid;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .stat {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--panel-strong);
+      border: 1px solid rgba(124, 45, 18, 0.08);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.35rem;
+      color: var(--accent-deep);
+    }
+
+    .panel {
+      padding: 28px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .panel-header h2 {
+      margin: 0 0 8px;
+      font-size: 1.65rem;
+    }
+
+    form {
+      display: grid;
+      gap: 18px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    input,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font: inherit;
+      color: var(--ink);
+      background: var(--panel-strong);
+      transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(180, 83, 9, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font: inherit;
+      cursor: pointer;
+      transition: transform 150ms ease, opacity 150ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .primary {
+      background: linear-gradient(135deg, #b45309, #7c2d12);
+      color: #fff9f0;
+    }
+
+    .secondary {
+      background: rgba(180, 83, 9, 0.08);
+      color: var(--accent-deep);
+    }
+
+    .result-card {
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(253, 246, 238, 0.9));
+      border: 1px solid rgba(124, 45, 18, 0.12);
+      min-height: 160px;
+    }
+
+    .prediction {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .prediction.high-risk {
+      background: rgba(185, 28, 28, 0.1);
+      color: var(--warn);
+    }
+
+    .prediction.low-risk {
+      background: rgba(22, 101, 52, 0.1);
+      color: var(--good);
+    }
+
+    .result-metric {
+      margin: 10px 0 0;
+      font-size: 2.2rem;
+      color: var(--accent-deep);
+    }
+
+    .error {
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    @media (max-width: 900px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        min-height: auto;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .shell {
+        width: min(100% - 20px, 1100px);
+        margin: 16px auto 24px;
+      }
+
+      .panel,
+      .hero {
+        padding: 20px;
+        border-radius: 20px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <span class="eyebrow">Simple ML Demo UI</span>
+        <h1>Telecom churn prediction in the browser.</h1>
+        <p>
+          Fill in a customer profile, submit it to the trained model, and review the churn probability instantly.
+          This UI talks to the existing FastAPI prediction endpoint.
+        </p>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <strong>19</strong>
+          model input features
+        </div>
+        <div class="stat">
+          <strong>/predict</strong>
+          existing inference API reused directly
+        </div>
+        <div class="stat">
+          <strong>1 form</strong>
+          simple interface for demos and learning
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Customer Details</h2>
+          <p class="helper">Use the sample values below or edit them before predicting.</p>
+        </div>
+      </div>
+
+      <form id="prediction-form">
+        <div class="grid">
+          <label>Gender
+            <select name="gender">
+              <option>Female</option>
+              <option>Male</option>
+            </select>
+          </label>
+
+          <label>Senior Citizen
+            <select name="SeniorCitizen">
+              <option value="0">0</option>
+              <option value="1">1</option>
+            </select>
+          </label>
+
+          <label>Partner
+            <select name="Partner">
+              <option>Yes</option>
+              <option>No</option>
+            </select>
+          </label>
+
+          <label>Dependents
+            <select name="Dependents">
+              <option>No</option>
+              <option>Yes</option>
+            </select>
+          </label>
+
+          <label>Tenure
+            <input name="tenure" type="number" min="0" max="72" value="12" required>
+          </label>
+
+          <label>Phone Service
+            <select name="PhoneService">
+              <option>Yes</option>
+              <option>No</option>
+            </select>
+          </label>
+
+          <label>Multiple Lines
+            <select name="MultipleLines">
+              <option>No</option>
+              <option>Yes</option>
+              <option>No phone service</option>
+            </select>
+          </label>
+
+          <label>Internet Service
+            <select name="InternetService">
+              <option>Fiber optic</option>
+              <option>DSL</option>
+              <option>No</option>
+            </select>
+          </label>
+
+          <label>Online Security
+            <select name="OnlineSecurity">
+              <option>No</option>
+              <option>Yes</option>
+              <option>No internet service</option>
+            </select>
+          </label>
+
+          <label>Online Backup
+            <select name="OnlineBackup">
+              <option>Yes</option>
+              <option>No</option>
+              <option>No internet service</option>
+            </select>
+          </label>
+
+          <label>Device Protection
+            <select name="DeviceProtection">
+              <option>No</option>
+              <option>Yes</option>
+              <option>No internet service</option>
+            </select>
+          </label>
+
+          <label>Tech Support
+            <select name="TechSupport">
+              <option>No</option>
+              <option>Yes</option>
+              <option>No internet service</option>
+            </select>
+          </label>
+
+          <label>Streaming TV
+            <select name="StreamingTV">
+              <option>Yes</option>
+              <option>No</option>
+              <option>No internet service</option>
+            </select>
+          </label>
+
+          <label>Streaming Movies
+            <select name="StreamingMovies">
+              <option>Yes</option>
+              <option>No</option>
+              <option>No internet service</option>
+            </select>
+          </label>
+
+          <label>Contract
+            <select name="Contract">
+              <option>Month-to-month</option>
+              <option>One year</option>
+              <option>Two year</option>
+            </select>
+          </label>
+
+          <label>Paperless Billing
+            <select name="PaperlessBilling">
+              <option>Yes</option>
+              <option>No</option>
+            </select>
+          </label>
+
+          <label>Payment Method
+            <select name="PaymentMethod">
+              <option>Electronic check</option>
+              <option>Mailed check</option>
+              <option>Bank transfer (automatic)</option>
+              <option>Credit card (automatic)</option>
+            </select>
+          </label>
+
+          <label>Monthly Charges
+            <input name="MonthlyCharges" type="number" step="0.01" min="0" value="89.5" required>
+          </label>
+
+          <label>Total Charges
+            <input name="TotalCharges" type="number" step="0.01" min="0" value="1086.3" required>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="primary" type="submit">Predict Churn</button>
+          <button class="secondary" type="button" id="fill-demo">Fill Demo Profile</button>
+        </div>
+      </form>
+
+      <section class="result-card" id="result">
+        <p>Prediction results will appear here after you submit the form.</p>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("prediction-form");
+    const result = document.getElementById("result");
+    const fillDemoButton = document.getElementById("fill-demo");
+
+    const demoProfile = {
+      gender: "Female",
+      SeniorCitizen: "0",
+      Partner: "No",
+      Dependents: "No",
+      tenure: "8",
+      PhoneService: "Yes",
+      MultipleLines: "Yes",
+      InternetService: "Fiber optic",
+      OnlineSecurity: "No",
+      OnlineBackup: "Yes",
+      DeviceProtection: "No",
+      TechSupport: "No",
+      StreamingTV: "Yes",
+      StreamingMovies: "Yes",
+      Contract: "Month-to-month",
+      PaperlessBilling: "Yes",
+      PaymentMethod: "Electronic check",
+      MonthlyCharges: "99.80",
+      TotalCharges: "781.45"
+    };
+
+    fillDemoButton.addEventListener("click", () => {
+      Object.entries(demoProfile).forEach(([key, value]) => {
+        const field = form.elements.namedItem(key);
+        if (field) {
+          field.value = value;
+        }
+      });
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const formData = new FormData(form);
+      const payload = Object.fromEntries(formData.entries());
+
+      payload.SeniorCitizen = Number(payload.SeniorCitizen);
+      payload.tenure = Number(payload.tenure);
+      payload.MonthlyCharges = Number(payload.MonthlyCharges);
+      payload.TotalCharges = Number(payload.TotalCharges);
+
+      result.innerHTML = "<p>Running prediction...</p>";
+
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify([payload])
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          const detail = data.detail || "Prediction request failed.";
+          throw new Error(detail);
+        }
+
+        const prediction = data[0];
+        const churnLabel = prediction.churn_prediction === 1 ? "High churn risk" : "Low churn risk";
+        const churnClass = prediction.churn_prediction === 1 ? "high-risk" : "low-risk";
+        const probability = (prediction.churn_probability * 100).toFixed(2);
+
+        result.innerHTML = `
+          <div class="prediction ${churnClass}">${churnLabel}</div>
+          <p class="result-metric">${probability}%</p>
+          <p>Predicted probability that this customer will churn.</p>
+        `;
+      } catch (error) {
+        result.innerHTML = `<p class="error">${error.message}</p>`;
+      }
+    });
+  </script>
+</body>
+</html>
