@@ -4,5 +4,11 @@ services:
       context: .
       dockerfile: Dockerfile
     image: ml-project
+    env_file:
+      - .env
+    environment:
+      PORT: ${PORT:-8000}
+      CHURN_PROJECT_BASE_DIR: ${CHURN_PROJECT_BASE_DIR:-/app}
+      CHURN_PROJECT_ARTIFACT_DIR: ${CHURN_PROJECT_ARTIFACT_DIR:-/app/artifacts}
     ports:
-      - "8000:8000"
+      - "${PORT:-8000}:8000"

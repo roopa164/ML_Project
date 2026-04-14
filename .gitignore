@@ -16,3 +16,5 @@ data/processed/*
 !data/processed/*.dvc
 *.pyc
 .DS_Store
+.env
+mlruns/
